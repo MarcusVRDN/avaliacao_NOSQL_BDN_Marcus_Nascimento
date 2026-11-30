@@ -1,0 +1,101 @@
+{
+  "info": {
+    "name": "Avaliação NoSQL DSM - API Produtos",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "categoriaId", "value": "COLE_AQUI_UM_ID_DE_CATEGORIA" },
+    { "key": "productId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "CRUD",
+      "item": [
+        {
+          "name": "POST criar produto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('productId', pm.response.json()._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Monitor 27\",\n  \"descricao\": \"Monitor QHD\",\n  \"preco\": 1499.9,\n  \"estoque\": 10,\n  \"ativo\": true,\n  \"categoriaId\": \"{{categoriaId}}\",\n  \"tags\": [\"monitor\", \"qhd\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "POST preço negativo (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products",
+            "body": { "mode": "raw", "raw": "{ \"nome\": \"Teste\", \"preco\": -5, \"estoque\": 1, \"categoriaId\": \"{{categoriaId}}\" }" }
+          }
+        },
+        { "name": "GET por ID", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/{{productId}}" } },
+        { "name": "GET ID inválido (400)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/abc" } },
+        { "name": "GET ID inexistente (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products/64b7f0000000000000000000" } },
+        {
+          "name": "PATCH $set + $inc",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "body": { "mode": "raw", "raw": "{ \"preco\": 1399, \"estoqueDelta\": -2, \"descricao\": \"Monitor QHD atualizado\" }" }
+          }
+        },
+        {
+          "name": "PATCH estoque negativo (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "body": { "mode": "raw", "raw": "{ \"estoqueDelta\": -100 }" }
+          }
+        },
+        { "name": "DELETE (desativa)", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/products/{{productId}}" } }
+      ]
+    },
+    {
+      "name": "Filtros",
+      "item": [
+        { "name": "Igualdade ativo=true", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?ativo=true" } },
+        { "name": "Comparação estoqueMax=10 ($lte)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?estoqueMax=10" } },
+        { "name": "Comparação precoAcima=1000 ($gt)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?precoAcima=1000" } },
+        { "name": "Intervalo preço 100-500", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?precoMin=100&precoMax=500" } },
+        { "name": "Regex termo=usb", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?termo=usb" } },
+        { "name": "Lógico $and", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?ativo=true&precoMin=100" } },
+        { "name": "Lógico $or", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?ativo=true&precoMin=100&modo=ou" } },
+        { "name": "$exists somenteComDescricao", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?somenteComDescricao=true" } }
+      ]
+    },
+    {
+      "name": "Paginação",
+      "item": [
+        { "name": "page=1 limit=5", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=1&limit=5" } },
+        { "name": "page=2 limit=5", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?page=2&limit=5" } },
+        { "name": "limit=100 (limitado a 50)", "request": { "method": "GET", "url": "{{baseUrl}}/api/products?limit=100" } }
+      ]
+    },
+    {
+      "name": "Relatório stock-by-category",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/reports/stock-by-category" }
+    }
+  ]
+}
